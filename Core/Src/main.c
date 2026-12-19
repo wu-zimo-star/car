@@ -62,7 +62,8 @@ void SystemClock_Config(void);
 /* USER CODE BEGIN 0 */
 int _write(int file, char *ptr, int len) {
   (void)file;
-  HAL_UART_Transmit(&huart1, (uint8_t *)ptr, len, UART_TIM;
+  HAL_UART_Transmit(&huart1, (uint8_t *)ptr, (uint16_t)len,100);
+  return len;
 }
 /* USER CODE END 0 */
 
@@ -103,8 +104,12 @@ int main(void)
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-motor_init();
-  motor_set(30,30);
+  encoder_init();
+  uint32_t last=HAL_GetTick();
+
+
+  /*motor_init();*/
+  /*motor_set(30,30);*/
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -114,6 +119,14 @@ motor_init();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    uint32_t now=HAL_GetTick();
+    uint32_t diff=now-last;
+    if (diff>=10) {
+      last=now;
+      encoder_update((float)diff/1000.0f);
+      printf("L=%.3f,R=%.3f\r\n",encoder_left_speed(),encoder_right_speed());
+    }
+
   }
   /* USER CODE END 3 */
 }

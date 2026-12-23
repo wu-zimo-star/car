@@ -29,6 +29,8 @@
 # include "motor.h"
 # include "encoder.h"
 #include<stdio.h>
+#include"oled.h"
+#include "bmi088.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -103,11 +105,15 @@ int main(void)
   MX_TIM4_Init();
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
-  /* USER CODE BEGIN 2 */
+  /* USER CODE BEGIN 2 */ -
   encoder_init();
   uint32_t last=HAL_GetTick();
-
-
+  bmi088_acc_init();
+  //printf("ACC ID  = 0x%02X\r\n", bmi088_acc_id());这两个是判断id是否正确
+  //printf("GYRO ID = 0x%02X\r\n", bmi088_gyro_id());
+  OLED_Init();
+ uint32_t last_oled=HAL_GetTick();//下面注释掉的是motor测试电机驱动
+  uint32_t last_imu = HAL_GetTick();
   /*motor_init();*/
   /*motor_set(30,30);*/
   /* USER CODE END 2 */
@@ -126,10 +132,26 @@ int main(void)
       encoder_update((float)diff/1000.0f);
       printf("L=%.3f,R=%.3f\r\n",encoder_left_speed(),encoder_right_speed());
     }
+      //上面是串口调试，下面是oled显示
+      if (now-last_oled>100) {
+        last_oled=now;
+        char line[24];
+        snprintf(line,sizeof(line),"L=%.2f,R=%.2f",encoder_left_speed(),encoder_right_speed());
+        OLED_NewFrame();
+        OLED_PrintASCIIString(0, 0, line, &afont12x6, OLED_COLOR_NORMAL);
+        OLED_ShowFrame();
+      }
+    if (now - last_imu >= 100) {
+      last_imu = now;
+      printf("acc=%d,%d,%d\r\n",
+             bmi088_acc_axis(0x12),   /* X */
+             bmi088_acc_axis(0x14),   /* Y */
+             bmi088_acc_axis(0x16));  /* Z */
+    }
+    }
 
   }
   /* USER CODE END 3 */
-}
 
 /**
   * @brief System Clock Configuration

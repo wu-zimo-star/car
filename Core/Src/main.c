@@ -105,15 +105,16 @@ int main(void)
   MX_TIM4_Init();
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
-  /* USER CODE BEGIN 2 */ -
+  /* USER CODE BEGIN 2 */
   encoder_init();
   uint32_t last=HAL_GetTick();
   bmi088_acc_init();
+  bmi088_gyro_init();
   //printf("ACC ID  = 0x%02X\r\n", bmi088_acc_id());这两个是判断id是否正确
   //printf("GYRO ID = 0x%02X\r\n", bmi088_gyro_id());
   OLED_Init();
  uint32_t last_oled=HAL_GetTick();//下面注释掉的是motor测试电机驱动
-  uint32_t last_imu = HAL_GetTick();
+  uint32_t last_imu =HAL_GetTick();//测acc，XYZ的定时
   /*motor_init();*/
   /*motor_set(30,30);*/
   /* USER CODE END 2 */
@@ -133,14 +134,32 @@ int main(void)
       printf("L=%.3f,R=%.3f\r\n",encoder_left_speed(),encoder_right_speed());
     }
       //上面是串口调试，下面是oled显示
-      if (now-last_oled>100) {
-        last_oled=now;
-        char line[24];
-        snprintf(line,sizeof(line),"L=%.2f,R=%.2f",encoder_left_speed(),encoder_right_speed());
-        OLED_NewFrame();
-        OLED_PrintASCIIString(0, 0, line, &afont12x6, OLED_COLOR_NORMAL);
-        OLED_ShowFrame();
-      }
+    if (now - last_oled > 100) {
+      last_oled = now;
+
+      char line1[24];
+      char line2[24];
+      char line3[24];
+
+      snprintf(line1, sizeof(line1), "A=%.2f %.2f %.2f",
+               bmi088_acc_axis(0x12) / 10920.0f,
+               bmi088_acc_axis(0x14) / 10920.0f,
+               bmi088_acc_axis(0x16) / 10920.0f);//数据手册给的灵敏度
+
+      snprintf(line2, sizeof(line2), "G=%.1f %.1f %.1f",
+               bmi088_gyro_axis(0x02) / 16.384f,
+               bmi088_gyro_axis(0x04) / 16.384f,
+               bmi088_gyro_axis(0x06) / 16.384f);
+
+      snprintf(line3, sizeof(line3), "L=%.2f R=%.2f",
+               encoder_left_speed(), encoder_right_speed());
+
+      OLED_NewFrame();
+      OLED_PrintASCIIString(0,  0, line1, &afont12x6, OLED_COLOR_NORMAL);
+      OLED_PrintASCIIString(0, 12, line2, &afont12x6, OLED_COLOR_NORMAL);
+      OLED_PrintASCIIString(0, 24, line3, &afont12x6, OLED_COLOR_NORMAL);
+      OLED_ShowFrame();
+    }
     if (now - last_imu >= 100) {
       last_imu = now;
       printf("acc=%d,%d,%d\r\n",

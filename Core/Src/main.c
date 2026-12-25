@@ -32,6 +32,7 @@
 #include"oled.h"
 #include "bmi088.h"
 #include "attitude.h"
+#include "control.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -117,6 +118,7 @@ int main(void)
   OLED_Init();
  uint32_t last_oled=HAL_GetTick();//下面注释掉的是motor测试电机驱动
   uint32_t last_imu =HAL_GetTick();//测acc，XYZ的定时
+  float balance_out=0.0f;
   /*motor_init();*/
   /*motor_set(30,30);*/
   /* USER CODE END 2 */
@@ -134,6 +136,7 @@ int main(void)
       last=now;
       encoder_update((float)diff/1000.0f);
       attitude_update((float)diff/1000.0f);
+      balance_out=balance_control((float)diff/1000.0f);
       printf("L=%.3f,R=%.3f\r\n",encoder_left_speed(),encoder_right_speed());
     }
       //上面是串口调试，下面是oled显示
@@ -143,6 +146,8 @@ int main(void)
       char line1[24];
       char line2[24];
       char line3[24];
+      char line4[24];
+      char line5[24];
 
       snprintf(line1, sizeof(line1), "A=%.2f %.2f %.2f",
                bmi088_acc_axis(0x12) / 10920.0f,
@@ -157,10 +162,16 @@ int main(void)
       snprintf(line3, sizeof(line3), "ANG=%.1f GR=%.1f",
                attitude_last_angle(), attitude_gyro_angle());
 
+      snprintf(line4,sizeof(line4), "out=%.1f",balance_out);
+
+      snprintf(line5,sizeof(line5), "ASP=%.1f,TGA=%.1f",(encoder_left_speed()+encoder_right_speed())*0.5f,control_target_angle());
+
       OLED_NewFrame();
-      OLED_PrintASCIIString(0,  0, line1, &afont12x6, OLED_COLOR_NORMAL);
-      OLED_PrintASCIIString(0, 12, line2, &afont12x6, OLED_COLOR_NORMAL);
-      OLED_PrintASCIIString(0, 24, line3, &afont12x6, OLED_COLOR_NORMAL);
+      OLED_PrintASCIIString(0,  0, line1, &afont12x6, OLED_COLOR_NORMAL);//xyz瞬时加速度
+      OLED_PrintASCIIString(0, 12, line2, &afont12x6, OLED_COLOR_NORMAL);//xyz瞬时角速度
+      OLED_PrintASCIIString(0, 24, line3, &afont12x6, OLED_COLOR_NORMAL);//互补滤波的俯仰视角度和去掉零编的y轴角速度
+      OLED_PrintASCIIString(0, 36, line4, &afont12x6, OLED_COLOR_NORMAL);//pd解算之后直立环的占空比
+      OLED_PrintASCIIString(0, 48, line5, &afont12x6, OLED_COLOR_NORMAL);//实际速度和目标角度
       OLED_ShowFrame();
     }
     if (now - last_imu >= 100) {

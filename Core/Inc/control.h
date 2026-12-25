@@ -4,5 +4,8 @@
 
 #ifndef CAR_CONTROL_C_H
 #define CAR_CONTROL_C_H
-float blance_control(void);
+float balance_control(float dt);
+float control_target_angle(void);
+void control_set_target_speed(float v);
+float control_upright_angle(void);
 #endif //CAR_CONTROL_C_H

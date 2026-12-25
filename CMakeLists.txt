@@ -47,6 +47,8 @@ add_executable(${CMAKE_PROJECT_NAME}
         Core/Src/attitude.c
         Core/Inc/control.h
         Core/Src/control.c
+        Core/Inc/safe.h
+        Core/Src/safe.c
 )
 
 # Add STM32CubeMX generated sources

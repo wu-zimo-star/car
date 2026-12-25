@@ -43,6 +43,10 @@ add_executable(${CMAKE_PROJECT_NAME}
         Core/Src/oled.c
         Core/Inc/bmi088.h
         Core/Src/bmi088.c
+        Core/Inc/attitude.h
+        Core/Src/attitude.c
+        Core/Inc/control.h
+        Core/Src/control.c
 )
 
 # Add STM32CubeMX generated sources

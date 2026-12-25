@@ -31,6 +31,7 @@
 #include<stdio.h>
 #include"oled.h"
 #include "bmi088.h"
+#include "attitude.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -110,6 +111,7 @@ int main(void)
   uint32_t last=HAL_GetTick();
   bmi088_acc_init();
   bmi088_gyro_init();
+  attitude_init();
   //printf("ACC ID  = 0x%02X\r\n", bmi088_acc_id());这两个是判断id是否正确
   //printf("GYRO ID = 0x%02X\r\n", bmi088_gyro_id());
   OLED_Init();
@@ -131,6 +133,7 @@ int main(void)
     if (diff>=10) {
       last=now;
       encoder_update((float)diff/1000.0f);
+      attitude_update((float)diff/1000.0f);
       printf("L=%.3f,R=%.3f\r\n",encoder_left_speed(),encoder_right_speed());
     }
       //上面是串口调试，下面是oled显示
@@ -144,15 +147,15 @@ int main(void)
       snprintf(line1, sizeof(line1), "A=%.2f %.2f %.2f",
                bmi088_acc_axis(0x12) / 10920.0f,
                bmi088_acc_axis(0x14) / 10920.0f,
-               bmi088_acc_axis(0x16) / 10920.0f);//数据手册给的灵敏度
+               bmi088_acc_axis(0x16) / 10920.0f);
 
       snprintf(line2, sizeof(line2), "G=%.1f %.1f %.1f",
                bmi088_gyro_axis(0x02) / 16.384f,
                bmi088_gyro_axis(0x04) / 16.384f,
                bmi088_gyro_axis(0x06) / 16.384f);
 
-      snprintf(line3, sizeof(line3), "L=%.2f R=%.2f",
-               encoder_left_speed(), encoder_right_speed());
+      snprintf(line3, sizeof(line3), "ANG=%.1f GR=%.1f",
+               attitude_last_angle(), attitude_gyro_angle());
 
       OLED_NewFrame();
       OLED_PrintASCIIString(0,  0, line1, &afont12x6, OLED_COLOR_NORMAL);

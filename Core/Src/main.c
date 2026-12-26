@@ -55,7 +55,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+volatile float balance_out = 0.0f;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -109,9 +109,9 @@ int main(void)
   MX_TIM4_Init();
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
+  MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
   encoder_init();
-  uint32_t last=HAL_GetTick();
   bmi088_acc_init();
   bmi088_gyro_init();
   attitude_init();
@@ -122,8 +122,8 @@ int main(void)
   bluetooth_init();
  uint32_t last_oled=HAL_GetTick();//下面注释掉的是motor测试电机驱动
   uint32_t last_imu =HAL_GetTick();//测acc，XYZ的定时
-  float balance_out=0.0f;
   motor_init();
+  HAL_TIM_Base_Start_IT(&htim1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -134,30 +134,7 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
     uint32_t now=HAL_GetTick();
-    uint32_t diff=now-last;
-    if (diff>=10) {
-      last=now;
-      encoder_update((float)diff/1000.0f);
-      attitude_update((float)diff/1000.0f);
-      balance_out=balance_control((float)diff/1000.0f);
-      safety_update();
-      printf("L=%.3f,R=%.3f\r\n",encoder_left_speed(),encoder_right_speed());
-      if (safety_ok()) {
-        int turn  = (int)control_get_turn();
-        int left  = (int)balance_out + turn;
-        int right = (int)balance_out - turn;
-
-        if (left > 100)   left = 100;
-        if (left < -100)  left = -100;
-        if (right > 100)  right = 100;
-        if (right < -100) right = -100;
-
-        motor_set(left, right);
-      } else {
-        motor_stop();
-      }
-      bluetooth_update();
-    }
+    bluetooth_update(); 
       //上面是串口调试+定时计算，下面是oled显示
     if (now - last_oled > 100) {
       last_oled = now;
@@ -246,7 +223,32 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM1) {
+    float dt = 0.01f;
 
+    encoder_update(dt);
+    attitude_update(dt);
+    balance_out = balance_control(dt);
+    safety_update();
+
+    if (safety_ok()) {
+      int turn  = (int)control_get_turn();
+      int left  = (int)balance_out + turn;
+      int right = (int)balance_out - turn;
+
+      if (left > 100)   left = 100;
+      if (left < -100)  left = -100;
+      if (right > 100)  right = 100;
+      if (right < -100) right = -100;
+
+      motor_set(left, right);
+    } else {
+      motor_stop();
+    }
+  }
+}
 /* USER CODE END 4 */
 
 /**

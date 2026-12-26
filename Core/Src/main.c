@@ -33,6 +33,8 @@
 #include "bmi088.h"
 #include "attitude.h"
 #include "control.h"
+#include "safe.h"
+#include"bluetooth.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -116,6 +118,8 @@ int main(void)
   //printf("ACC ID  = 0x%02X\r\n", bmi088_acc_id());这两个是判断id是否正确
   //printf("GYRO ID = 0x%02X\r\n", bmi088_gyro_id());
   OLED_Init();
+  safety_init();
+  bluetooth_init();
  uint32_t last_oled=HAL_GetTick();//下面注释掉的是motor测试电机驱动
   uint32_t last_imu =HAL_GetTick();//测acc，XYZ的定时
   float balance_out=0.0f;
@@ -137,9 +141,11 @@ int main(void)
       encoder_update((float)diff/1000.0f);
       attitude_update((float)diff/1000.0f);
       balance_out=balance_control((float)diff/1000.0f);
+      safety_update();
       printf("L=%.3f,R=%.3f\r\n",encoder_left_speed(),encoder_right_speed());
+      bluetooth_update();
     }
-      //上面是串口调试，下面是oled显示
+      //上面是串口调试+定时计算，下面是oled显示
     if (now - last_oled > 100) {
       last_oled = now;
 
@@ -162,7 +168,8 @@ int main(void)
       snprintf(line3, sizeof(line3), "ANG=%.1f GR=%.1f",
                attitude_last_angle(), attitude_gyro_angle());
 
-      snprintf(line4,sizeof(line4), "out=%.1f",balance_out);
+      snprintf(line4, sizeof(line4), "out=%.1f %s",
+               balance_out, safety_ok() ? "SAFE" : "STOP");
 
       snprintf(line5,sizeof(line5), "ASP=%.1f,TGA=%.1f",(encoder_left_speed()+encoder_right_speed())*0.5f,control_target_angle());
 
@@ -170,7 +177,7 @@ int main(void)
       OLED_PrintASCIIString(0,  0, line1, &afont12x6, OLED_COLOR_NORMAL);//xyz瞬时加速度
       OLED_PrintASCIIString(0, 12, line2, &afont12x6, OLED_COLOR_NORMAL);//xyz瞬时角速度
       OLED_PrintASCIIString(0, 24, line3, &afont12x6, OLED_COLOR_NORMAL);//互补滤波的俯仰视角度和去掉零编的y轴角速度
-      OLED_PrintASCIIString(0, 36, line4, &afont12x6, OLED_COLOR_NORMAL);//pd解算之后直立环的占空比
+      OLED_PrintASCIIString(0, 36, line4, &afont12x6, OLED_COLOR_NORMAL);//pd解算之后直立环的占空比+上电状态
       OLED_PrintASCIIString(0, 48, line5, &afont12x6, OLED_COLOR_NORMAL);//实际速度和目标角度
       OLED_ShowFrame();
     }
@@ -185,6 +192,7 @@ int main(void)
 
   }
   /* USER CODE END 3 */
+}
 
 /**
   * @brief System Clock Configuration

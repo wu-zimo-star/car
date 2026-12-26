@@ -49,6 +49,8 @@ add_executable(${CMAKE_PROJECT_NAME}
         Core/Src/control.c
         Core/Inc/safe.h
         Core/Src/safe.c
+        Core/Inc/bluetooth.h
+        Core/Src/bluetooth.c
 )
 
 # Add STM32CubeMX generated sources

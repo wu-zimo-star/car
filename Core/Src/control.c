@@ -6,8 +6,8 @@
 #include "encoder.h"
 //数据均为参考
 #define BAL_TARGET   0.2f    /* 屏幕上的 ANG 值 */
-#define BAL_KP       5.0f    /* 保守 */
-#define BAL_KD       0.3f
+#define BAL_KP       4.0f    /* 保守 */
+#define BAL_KD       1.0f
 //以下注释单位
 #define SPEED_KP        1.0f    /* 度 / (圈/秒) */
 #define SPEED_KI        0.2f    /* 度 / ((圈/秒)·秒) */

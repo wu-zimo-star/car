@@ -123,8 +123,7 @@ int main(void)
  uint32_t last_oled=HAL_GetTick();//下面注释掉的是motor测试电机驱动
   uint32_t last_imu =HAL_GetTick();//测acc，XYZ的定时
   float balance_out=0.0f;
-  /*motor_init();*/
-  /*motor_set(30,30);*/
+  motor_init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -143,6 +142,20 @@ int main(void)
       balance_out=balance_control((float)diff/1000.0f);
       safety_update();
       printf("L=%.3f,R=%.3f\r\n",encoder_left_speed(),encoder_right_speed());
+      if (safety_ok()) {
+        int turn  = (int)control_get_turn();
+        int left  = (int)balance_out + turn;
+        int right = (int)balance_out - turn;
+
+        if (left > 100)   left = 100;
+        if (left < -100)  left = -100;
+        if (right > 100)  right = 100;
+        if (right < -100) right = -100;
+
+        motor_set(left, right);
+      } else {
+        motor_stop();
+      }
       bluetooth_update();
     }
       //上面是串口调试+定时计算，下面是oled显示
@@ -187,7 +200,6 @@ int main(void)
              bmi088_acc_axis(0x12),   /* X */
              bmi088_acc_axis(0x14),   /* Y */
              bmi088_acc_axis(0x16));  /* Z */
-    }
     }
 
   }

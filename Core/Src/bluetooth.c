@@ -34,7 +34,19 @@ static void bt_parse(char *s)
         control_set_target_speed(v);//用于蓝牙输出
         last_cmd_ms = HAL_GetTick();//得到此刻的计算时间
         ack_pending = 1;//完成输出OK
+    } else if (*s == 'T' || *s == 't') {
+        char *end;
+        float t = strtof(s + 1, &end);
+        if (end == s + 1) return;            /* T 后面没有数字 */
+        control_set_turn(t);
+        last_cmd_ms = HAL_GetTick();
+        ack_pending = 1;
     } else if (*s == 'S' || *s == 's') {
+        control_stop();                      /* ← 原先是 control_set_target_speed(0) */
+        last_cmd_ms = HAL_GetTick();
+        ack_pending = 1;
+    }
+    else if (*s == 'S' || *s == 's') {
         control_set_target_speed(0.0f);//stop指令直接停止
         last_cmd_ms = HAL_GetTick();
         ack_pending = 1;
@@ -78,9 +90,8 @@ void bluetooth_update(void)
         ack_pending = 0;
         HAL_UART_Transmit(&huart2, (uint8_t *)"OK\r\n", 4, 20);
     }
-
     // 超时保护：1 秒没收到有效命令，目标速度归 0
     if ((uint32_t)(HAL_GetTick() - last_cmd_ms) > BT_TIMEOUT_MS) {
-        control_set_target_speed(0.0f);
+        control_stop();
     }
 }
